@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- NAIROlab icon maker: makes icon-192.png and icon-512.png for a PWA. Double-click to open. Nothing is uploaded. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAIROlab icon maker</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f5f7; color: #1b1d23; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p { color: #5b606c; margin: 0 0 24px; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  form { display: grid; gap: 14px; min-width: 260px; flex: 1; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+  input[type=text] { font: inherit; font-size: 18px; padding: 8px 10px; border: 1px solid #c9ccd4; border-radius: 8px; }
+  input[type=color] { width: 64px; height: 36px; border: none; padding: 0; background: none; }
+  .previews { display: flex; gap: 18px; align-items: flex-end; }
+  .previews figure { margin: 0; text-align: center; font-size: 12px; color: #5b606c; }
+  canvas { display: block; width: 160px; height: 160px; border-radius: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.15); }
+  #round { width: 96px; height: 96px; border-radius: 50%; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: none; background: #1b1d23; color: white; cursor: pointer; }
+  .hint { font-size: 13px; color: #5b606c; font-weight: 400; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Icon maker</h1>
+  <p>Pick an emoji or up to 3 letters and two colours, then download both icons into your app folder.</p>
+  <div class="row">
+    <form id="form">
+      <label>Emoji or letters <input type="text" id="glyph" value="👟" maxlength="8"></label>
+      <label>Background colour <input type="color" id="bg" value="#0E0F13"></label>
+      <label>Letter colour <span class="hint">(only used for letters, not emoji)</span><input type="color" id="fg" value="#C6FF3D"></label>
+      <button type="button" id="download">Download icon-192.png and icon-512.png</button>
+      <span class="hint">Keep the picture inside the circle on the right: some phones cut icons into a circle.</span>
+    </form>
+    <div class="previews">
+      <figure><canvas id="square" width="512" height="512"></canvas>icon</figure>
+      <figure><canvas id="round" width="512" height="512"></canvas>as a circle</figure>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function draw(canvas, size) {
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d");
+  g.fillStyle = $("bg").value;                 // fill the whole square, so a circle crop never shows a gap
+  g.fillRect(0, 0, size, size);
+  const text = $("glyph").value.trim() || "?";
+  const isLetters = /^[\p{L}\p{N}]+$/u.test(text);
+  const fontSize = size * (isLetters ? (text.length > 2 ? 0.30 : 0.40) : 0.50);   // stays inside the safe circle
+  g.font = (isLetters ? "700 " : "") + fontSize + 'px "Segoe UI", "Noto Color Emoji", "Apple Color Emoji", Arial, sans-serif';
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = $("fg").value;
+  g.fillText(isLetters ? text.toUpperCase() : text, size / 2, size * 0.53);
+  return canvas;
+}
+
+function preview() { draw($("square"), 512); draw($("round"), 512); }
+
+function save(size) {
+  const canvas = draw(document.createElement("canvas"), size);
+  return new Promise((done) => canvas.toBlob((blob) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "icon-" + size + ".png";
+    link.click();
+    setTimeout(() => { URL.revokeObjectURL(link.href); done(); }, 500);
+  }, "image/png"));
+}
+
+["glyph", "bg", "fg"].forEach((id) => $(id).addEventListener("input", preview));
+$("download").onclick = async () => { await save(192); await save(512); };
+preview();
+</script>
+</body>
+</html>
